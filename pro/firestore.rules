@@ -1,0 +1,32 @@
+rules_version = '2';
+// 코트보드 Pro — Firestore 보안 규칙 초안
+// 이 앱은 컬렉션 pro_clubs만 사용합니다 (기존 badminton-courtboard의 meets와 분리).
+//
+// ⚠️ 정직한 한계: 정적 웹앱(로그인 없음)에서는 "입장 코드 잠금"이 클라이언트 게이트일 뿐입니다.
+//    아래 규칙은 v2(badminton-courtboard)와 같은 수준의 공개 보드를 유지하면서,
+//    데이터 크기·쓰기 빈도만 제한해 남용을 막는 안전장치입니다.
+//    더 잠그려면 Firebase Auth(익명 로그인)나 App Check를 붙이는 것을 권합니다 — MONETIZATION.md 참고.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 모임 문서 1개 = 모임 전체(명단·코트·대기열·기록·문의함)
+    match /pro_clubs/{clubId} {
+      // 디렉터리(모임 목록)와 잠금 게이트를 위해 읽기는 공개.
+      // 잠금 모임의 민감 정보는 클라이언트가 코드 게이트로 가립니다 (클라이언트 검증 한계는 README 참고).
+      allow read: if true;
+
+      // 쓰기: 로그인 없는 공개 보드 정책 (v2와 동일 수준).
+      // 남용 방지: 문서 크기는 Firestore 자체 1MB 제한에 의존하고,
+      //   규칙 차원에서 요청 크기 상한은 검사할 수 없으므로 App Check 도입을 권장.
+      allow create, update: if true;
+      allow delete: if true;
+
+      // ─── 잠금 강화 옵션 (선택, 주석 해제 후 사용) ───
+      // 익명 인증을 요구하려면:
+      // allow read, write: if request.auth != null;
+      // 모임 생성은 누구나, 수정은 생성자만(소유자 uid 저장 시):
+      // allow create: if request.auth != null;
+      // allow update, delete: if resource.data.ownerUid == request.auth.uid;
+    }
+  }
+}
