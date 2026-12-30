@@ -7,69 +7,78 @@
 
 | 버전 | 주소 |
 | --- | --- |
-| 코트보드 **Pro** (이 앱) | `https://remaster201906-netizen.github.io/courtboard-pro/` |
+| 코트보드 **Pro** (이 앱) | https://remaster201906-netizen.github.io/badminton-courtboard/pro/ |
 | 1버전 (변경 없음) | https://remaster201906-netizen.github.io/badminton-courtboard/ |
 | 2버전 (변경 없음) | https://remaster201906-netizen.github.io/badminton-courtboard/v2/ |
 
-> Pro는 별도 저장소에서 배포합니다. 기존 v1·v2 파일은 이 저장소에 없으며 절대 건드리지 않습니다.
+> Pro는 같은 저장소의 `pro/` 폴더에서 배포합니다. 기존 v1(`index.html`)·v2(`v2/index.html`) 파일은 그대로이며 건드리지 않습니다.
 
-## 핵심 동선 (운영진 기준 3단계)
+## 핵심 동선 (버튼 최소화)
 
-1. **[📋 카톡 명단 일괄 붙여넣기]** — 카톡 투표 결과를 그대로 붙여넣으면 "이름 성별 급수 도착시각"이 섞여 있어도 자동 분리해 명단에 등록합니다. (기존 멤버는 급수·성별 자동 유지)
-2. **[⚡ 자동 배정]** — 2vs2 팀을 즉시 짜 줍니다. 프리셋 3종: `균형 매칭`(급수+성비+형평성) / `성별 매칭`(남복·여복 우선, 남3여1 최소화) / `실력 매칭`(급수 차이 최소). 기본 **팀 섞기: 강하게**로 직전 판 파트너·상대 조합을 크게 감점해 팀이 자주 바뀝니다.
-3. **[📺 전광판 링크 복사]** — 체육관 태블릿·폰에 큰 글씨 실시간 현황판. 하단에 스폰서 광고 슬롯.
+**운영진**
+1. **[＋ 새 모임]** → 이름·지역·코트 수만 넣으면 끝. 초대 링크를 오픈채팅방에 공유.
+2. **[👥 명단]** → **[📋 카톡 명단 붙여넣기]** — "이름 성별 급수 도착시각" 여러 줄을 그대로 붙여넣으면 명단 완성.
+3. **[⚡ 팀 짜기]** — 2vs2 팀을 즉시 편성 (균형/성별/실력, 팀 섞기 강하게가 기본).
+4. 코트 카드 **[경기 종료]** — 점수를 넣으면 다음 차례(대기 게임)가 그 코트로 자동 투입.
+5. 코트별 **[⋯]** — 파트너 바꾸기 · 좌우 바꾸기 · 다른 코트와 교환 · 비우기.
+6. 상단 **[⋯]** — 세션 변경·새 세션, 매칭 옵션, 알람(소리 테스트), 전광판·투표·초대 링크 복사.
 
-### 멤버 동선
-- 초대 링크(입장 코드 포함)를 오픈채팅방에 공유 → 클릭 한 번 입장.
-- 참석 투표 링크에서 이름·급수·도착 예정 시각 투표 → 도착하면 [도착] 한 번으로 대기열 투입.
-- **[🔔 알람 켜기]**로 내 이름이 코트에 배정되는 순간 소리·진동·배너·브라우저 알림 수신.
+**멤버 (전광판 `#live-{모임ID}`)**
+- 링크를 열고 **내 이름 선택**만 하면 **알람 자동 ON** (🔔 알람 ON 뱃지).
+- 운영진이 팀을 짜서 내가 코트에 올라가면 **코트 번호 · 파트너 · 상대**가 담긴 알람 모달 + 차임벨 3회 + 진동 + (허용 시) 브라우저 알림.
+- **이 화면을 열어 두면** 배정 즉시 알려줘요. 화면 꺼짐 방지를 위해 Wake Lock을 시도합니다. (앱/탭을 완전히 닫으면 백그라운드 푸시는 제한돼요 — 정직한 한계)
+
+## 실시간 동기화 (자동 3단계)
+
+앱이 시작할 때 아래 순서로 자동 선택하고, 상단에 `🟢 실시간` / `⚪ 연결 대기` 뱃지로 표시합니다.
+
+| 순위 | 방식 | 조건 |
+| --- | --- | --- |
+| 1 | **Firestore `pro_clubs/{모임ID}`** | `firestore.rules`에 `pro_clubs` 규칙이 배포돼 읽기/쓰기가 허용될 때 |
+| 2 | **MQTT 릴레이** `wss://public.cloud.shiftr.io` (토픽 `cbpro/v1/...`, retained) | Firestore가 `permission-denied`일 때 즉시 기기 간 실시간 동기화 |
+| 3 | **이 기기 저장(localStorage)** | 네트워크가 막힌 환경(미니앱 등) |
+
+- 현재 `firestore.rules`에는 `pro_clubs` 규칙이 아직 배포되지 않아 **2번(릴레이)** 으로 동작합니다.
+- **Firestore로 전환하려면**: 이 저장소 루트의 `firestore.rules`(기존 rooms·meets·profiles 규칙 그대로 + `pro_clubs` 추가)를 Firebase 콘솔 > Firestore > 규칙에 붙여넣고 [게시] (`firebase deploy --only firestore:rules`). 배포 후 새로고침하면 자동으로 Firestore를 씁니다.
+- ⚠️ `pro/firestore.rules`는 **전체 규칙셋**입니다. `pro_clubs`만 있는 파일을 붙여넣으면 기존 v1·v2 접근이 사라지니 반드시 이 파일 전체를 붙여넣으세요.
+- ⚠️ 공개 MQTT 릴레이 특성상 규칙 기반 접근제어는 없습니다. 모임 ID(6자리)를 아는 사람만 접근하지만, 민감한 개인정보는 명단에 두지 마세요. (입장 코드 역시 클라이언트 게이트입니다)
 
 ## 구조 (파일)
 
 | 파일 | 설명 |
 | --- | --- |
-| `index.html` | 앱 전체 (랜딩·모임 디렉터리·운영·기록·전광판·투표) |
+| `index.html` | 앱 전체 (홈·운영·기록·설정·전광판·투표 + 동기화 계층) |
 | `ads.js` | 광고 슬롯 모듈 — `CBAdsConfig`에 AdFit/AdSense 코드만 넣으면 수익화 |
-| `firebase-config.js` | Firebase 연동 설정 (null이면 로컬 데모 모드) |
-| `firestore.rules` | Firestore 보안 규칙 초안 (`pro_clubs` 컬렉션) |
+| `firebase-config.js` | Firebase 설정 (기존 badminton-courtboard 프로젝트, `pro_clubs`만 사용) |
+| `firestore.rules` | 전체 보안 규칙셋 (기존 규칙 + `pro_clubs`) |
 | `MONETIZATION.md` | 광고 전용 수익화 가이드 |
 
 ## 데이터 구조
 
-- **로컬 모드(기본)**: 브라우저 `localStorage`에 모임별 네임스페이스로 저장 (`cbpro.c.{모임ID}`). 같은 기기의 다른 탭과 실시간 동기화됩니다.
-- **Firestore 연동 모드**: 문서 1개에 모임 전체를 저장합니다.
-  ```
-  pro_clubs/{모임ID}   이름·지역·일정·오픈채팅·입장코드·세션·명단·코트·대기열·경기기록·참여문의·히스토리
-  ```
-  기존 `meets/` 컬렉션과 완전히 분리되어 있어 기존 v1·v2 데이터에 영향이 없습니다.
-
-### 데이터 필드 요약
+- 모임 문서 1개(`pro_clubs/{모임ID}` 또는 릴레이 토픽 `cbpro/v1/club/{모임ID}`)에 모임 전체 저장.
+- 필드: `name, region, day, time, intro, openChat, open, code, session, courtNums, players[], play{courts,queue,matches}, inquiries[], history[], rmem[], opt, createdAt`
 - `players[]`: 이름, 성별(M/F/공백), 급수(왕초보/초심/D/C/B/A), 도착 예정 시각, 상태(pending 도착 전 / here 출석 완료 / rest 휴식 / leave 조퇴·퇴장)
-- `day.courts/c{n}`: slots[4] (A팀 2 + B팀 2), 시작 시각
-- `day.queue[]`: 대기 게임 slots[4], 순서
-- `day.matches[]`: 코트, a[2], b[2], 점수, 시작·종료 시각 — 게임 수·승률·득실차는 여기서 매번 계산
-- `inquiries[]`: 초보·신규 참여 문의 (닉네임·급수·연락 수단·인사, 수락 시 명단 추가)
-- `history[]`: 세션 종료 시 저장된 시상 요약
+- `play.courts/c{n}`: slots[4] (A팀 2 + B팀 2), startedAt / `play.queue[]`: 대기 게임 / `play.matches[]`: 경기 기록
+- `cbpro/v1/dir/{모임ID}`: 홈 모임 목록용 요약(이름·지역·인원수 등)
+- 로컬 캐시: `localStorage` `cbpro.c.{모임ID}`, `cbpro.index`, `cbpro.alarm`, `cbpro.member.{모임ID}`
 
 ## 주소 형식 (해시)
 
 - `#club-{모임ID}` 운영 보드 / `#club-{모임ID}/record` 기록 / `#club-{모임ID}/setup` 설정
 - `#vote-{모임ID}` 참석 투표 / `#live-{모임ID}` 전광판
-- 잠금 모임의 초대 링크는 코드가 붙습니다: `#join-{모임ID}-{코드}`, `#live-{모임ID}-{코드}`
-
-## 입장 코드 잠금 — 정직한 한계
-
-- 입장 코드는 **클라이언트 게이트**입니다. 코드를 아는 사람은 네트워크 응답(Firestore 문서)에서 데이터를 직접 볼 수 있어요.
-- 따라서 민감한 개인정보(전화번호 전체, 주소 등)는 명단에 두지 말고, **운영 편의용 잠금**(모임 분위기 유지, 멤버만 내부 화면 열기)으로 쓰세요.
-- 완전한 서버 검증이 필요하면 Firebase Auth(익명 로그인) + 규칙에서 코드 해시 검증, 또는 App Check 도입으로 확장할 수 있습니다 (firestore.rules 주석 참고).
+- 잠금 모임의 초대 링크: `#join-{모임ID}-{코드}`, `#live-{모임ID}-{코드}`, `#vote-{모임ID}-{코드}`
 
 ## 개발·배포
 
-빌드 과정이 없습니다. 파일을 고치고 GitHub에 올리면 1~2분 안에 반영됩니다.
+빌드 과정이 없습니다. `work/courtboard-pro/` 파일을 고쳐 `work/badminton-courtboard-src/pro/`에 복사하고 커밋·푸시하면 1~2분 안에 반영됩니다.
 
 ```bash
 # 로컬 미리보기
 cd courtboard-pro && python3 -m http.server 8123
-# 배포 (이 저장소의 main 브랜치 → GitHub Pages)
-git add -A && git commit -m "..." && git push
+# 배포 (badminton-courtboard 저장소의 main 브랜치 → GitHub Pages)
+cp -r courtboard-pro/* badminton-courtboard-src/pro/ && cd badminton-courtboard-src && git add -A && git commit -m "..." && git push
 ```
+
+## 테스트
+
+`work/courtboard-pro-tests/` — `test_v2.py`(운영진·멤버 2개 독립 컨텍스트 실시간 동기화·알람 검증), `test_other.py`(오프라인 폴백·기록·설정·게이트·투표). 스크린샷은 `work/courtboard-pro-tests/shots-v2/`.

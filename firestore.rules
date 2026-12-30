@@ -87,5 +87,18 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if request.resource.data.keys().size() <= 12;
     }
+
+    // ---------- 코트보드 Pro (pro/) ----------
+    // 기존 rooms·meets·profiles 는 위에서 그대로 유지되고, Pro 전용 새 컬렉션 pro_clubs 만 추가됩니다.
+    // 공개 보드 정책(v2와 동일 수준): 읽기 공개, 로그인 없이 생성·수정·삭제.
+    // 모임 문서 1개 = 모임 전체(명단·코트·대기열·기록·문의함).
+    match /pro_clubs/{clubId} {
+      allow read: if true;
+      allow create, update: if clubId.matches('^[A-Za-z0-9]{4,10}$')
+        && request.resource.data.name is string
+        && request.resource.data.players is list
+        && request.resource.data.players.size() <= 200;
+      allow delete: if clubId.matches('^[A-Za-z0-9]{4,10}$');
+    }
   }
 }
